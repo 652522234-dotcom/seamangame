@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MARITIME OPS: COMMAND CENTER V2.0</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --accent-cyan: #06b6d4;
+            --accent-orange: #f97316;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* --- 侧边导航栏 --- */
+        #sidebar {
+            width: 280px;
+            background: rgba(15, 23, 42, 0.95);
+            border-right: 1px solid var(--border-color);
+            display: flex; flex-direction: column; padding: 20px;
+            z-index: 100;
+        }
+
+        .brand {
+            font-size: 20px; font-weight: 800; letter-spacing: 1px; color: var(--accent-cyan);
+            margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color);
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .menu-title { font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin: 20px 0 10px 5px; font-weight: 700;}
+
+        .filter-btn {
+            padding: 10px 15px; margin-bottom: 5px; border-radius: 6px; cursor: pointer;
+            transition: all 0.2s; display: flex; align-items: center; gap: 10px;
+            color: var(--text-muted); font-size: 14px;
+        }
+        .filter-btn:hover { background: var(--bg-card); color: var(--text-main); }
+        .filter-btn.active { background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); border-left: 3px solid var(--accent-cyan); }
+
+        /* --- 主内容区 --- */
+        #main-content {
+            flex: 1; position: relative; overflow: hidden;
+            background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 70%);
+        }
+
+        #dashboard-view { padding: 40px; height: 100%; overflow-y: auto; scroll-behavior: smooth; }
+        
+        /* 滚动条美化 */
+        #dashboard-view::-webkit-scrollbar { width: 8px; }
+        #dashboard-view::-webkit-scrollbar-track { background: var(--bg-dark); }
+        #dashboard-view::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+
+        .header-stats {
+            display: flex; gap: 20px; margin-bottom: 40px;
+        }
+        .stat-card {
+            background: var(--bg-card); padding: 15px 25px; border-radius: 8px; border: 1px solid var(--border-color);
+            flex: 1;
+        }
+        .stat-val { font-size: 24px; font-weight: 700; color: var(--text-main); }
+        .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; }
+
+        .grid-container {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;
+            padding-bottom: 50px;
+        }
+
+        /* 游戏卡片 */
+        .game-card {
+            background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px;
+            overflow: hidden; transition: all 0.25s ease; display: flex; flex-direction: column;
+        }
+        .game-card:hover { transform: translateY(-5px); border-color: var(--accent-cyan); box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        
+        .card-img-placeholder {
+            height: 100px; background: linear-gradient(135deg, #334155, #1e293b);
+            display: flex; align-items: center; justify-content: center; font-size: 40px;
+        }
+        
+        .card-body { padding: 15px; flex: 1; display: flex; flex-direction: column; }
+        
+        .tags { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tag { font-size: 10px; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; font-weight: 600; }
+        .tag-deck { background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); }
+        .tag-engine { background: rgba(249, 115, 22, 0.15); color: var(--accent-orange); }
+        .tag-safety { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+        .tag-catering { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+
+        .card-title { font-size: 16px; font-weight: 700; margin-bottom: 5px; color: #fff; }
+        .card-desc { font-size: 13px; color: var(--text-muted); line-height: 1.4; margin-bottom: 15px; flex: 1; }
+
+        .btn-launch {
+            width: 100%; padding: 8px; background: transparent; border: 1px solid var(--border-color);
+            color: var(--text-main); border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: 600;
+            transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 5px;
+        }
+        .btn-launch:hover { background: var(--accent-cyan); border-color: var(--accent-cyan); color: #000; }
+
+        /* 游戏容器 */
+        #game-frame-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; display: none; z-index: 200;
+        }
+        iframe { width: 100%; height: 100%; border: none; }
+        
+        #toolbar {
+            position: absolute; top: 0; left: 0; width: 100%; height: 40px;
+            background: #1e293b; display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; border-bottom: 1px solid #333;
+        }
+        #current-game-title { font-size: 14px; font-weight: bold; color: var(--accent-cyan); }
+        #close-btn { 
+            background: #ef4444; color: white; border: none; padding: 4px 12px; 
+            border-radius: 4px; cursor: pointer; font-size: 12px; 
+        }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            #sidebar { width: 100%; padding: 10px; flex-direction: row; overflow-x: auto; align-items: center; border-bottom: 1px solid #333; border-right: none;}
+            .menu-title { display: none; }
+            .brand { margin: 0; padding: 0; border: none; font-size: 16px; margin-right: 20px; }
+            .filter-btn { white-space: nowrap; }
+            .header-stats { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<nav id="sidebar">
+    <div class="brand">⚓ OPS CENTER</div>
+    
+    <div class="menu-title">System Filter</div>
+    <div class="filter-btn active" onclick="filterGames('all')">📂 全部模块 (All)</div>
+    <div class="filter-btn" onclick="filterGames('deck')">🛳️ 甲板部 (Deck)</div>
+    <div class="filter-btn" onclick="filterGames('engine')">⚙️ 轮机部 (Engine)</div>
+    <div class="filter-btn" onclick="filterGames('safety')">🔥 应急安全 (Safety)</div>
+    <div class="filter-btn" onclick="filterGames('other')">📋 其他勤务 (Other)</div>
+
+    <div style="margin-top:auto; font-size:10px; color:#555; padding-top:20px;">
+        V2.0 BUILD 2023.10<br>CONNECTED
+    </div>
+</nav>
+
+<main id="main-content">
+    <div id="dashboard-view">
+        <div class="header-stats">
+            <div class="stat-card">
+                <div class="stat-val" id="total-modules">0</div>
+                <div class="stat-label">Available Modules</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" style="color:var(--accent-green)">ONLINE</div>
+                <div class="stat-label">System Status</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-val" style="color:var(--accent-orange)">DEFCON 4</div>
+                <div class="stat-label">Alert Level</div>
+            </div>
+        </div>
+
+        <h2 style="margin-bottom: 20px; font-weight: 300;">Operational Modules</h2>
+        <div class="grid-container" id="game-grid">
+            <!-- 卡片将通过 JS 自动生成 -->
+        </div>
+    </div>
+
+    <div id="game-frame-container">
+        <div id="toolbar">
+            <span id="current-game-title">MODULE RUNNING</span>
+            <button id="close-btn" onclick="closeGame()">TERMINATE ✕</button>
+        </div>
+        <iframe id="game-frame" style="height: calc(100% - 40px);"></iframe>
+    </div>
+</main>
+
+<script>
+    // --- 游戏数据库 ---
+    // 你可以在这里无限添加游戏，只需按照格式写一行即可
+    const games = [
+        // 甲板部 (Deck)
+        { id: 'bridge', title: '驾驶台避碰', type: 'deck', icon: '⚓', file: 'bridge.html', desc: '控制航向躲避海上障碍，考验操船反应。' },
+        { id: 'cargo', title: '集装箱装卸', type: 'deck', icon: '🏗️', file: 'cargo.html', desc: '大副配载挑战，控制岸桥保持船舶稳性。' },
+        { id: 'docking', title: '靠泊操纵', type: 'deck', icon: '🚢', file: 'docking.html', desc: '使用侧推器和拖轮，将巨轮安全靠上码头。' },
+        { id: 'anchor', title: '锚泊作业', type: 'deck', icon: '⚓', file: 'anchor.html', desc: '控制锚机刹车，在指定水深区域精准抛锚。' },
+        { id: 'chart', title: '海图作业', type: 'deck', icon: '🗺️', file: 'chart.html', desc: '根据坐标点绘制航线，计算航程与ETA。' },
+        
+        // 轮机部 (Engine)
+        { id: 'engine', title: '主机管理', type: 'engine', icon: '⚙️', file: 'engine.html', desc: '监控活塞温度与燃油喷射，维持全速航行。' },
+        { id: 'eto', title: '配电板维修', type: 'engine', icon: '⚡', file: 'eto.html', desc: '电子员任务：连接断开的电路节点恢复供电。' },
+        { id: 'boiler', title: '锅炉监控', type: 'engine', icon: '🔥', file: 'boiler.html', desc: '调节水位与蒸汽压力，防止汽包干烧。' },
+        { id: 'purifier', title: '分油机清洗', type: 'engine', icon: '🛢️', file: 'purifier.html', desc: '拆解分油机分离盘，清除油渣并重新组装。' },
+
+        // 应急与其他 (Safety/Other)
+        { id: 'fire', title: '消防演习', type: 'safety', icon: '🧯', file: 'fire.html', desc: '穿戴探火服，选择正确的灭火器扑灭机舱火灾。' },
+        { id: 'lifeboat', title: '救生艇释放', type: 'safety', icon: '🆘', file: 'lifeboat.html', desc: '按顺序操作吊艇架，将救生艇安全降至水面。' },
+        { id: 'galley', title: '大厨烹饪', type: 'other', icon: '👨‍🍳', file: 'galley.html', desc: '为饥饿的船员制作一日三餐，注意营养搭配。' },
+        { id: 'inventory', title: '伙食盘点', type: 'other', icon: '📋', file: 'inventory.html', desc: '清点冷库库存，计算剩余天数并提交申请。' },
+    ];
+
+    const grid = document.getElementById('game-grid');
+    const totalEl = document.getElementById('total-modules');
+
+    // 初始化
+    function init() {
+        renderGames(games);
+        totalEl.innerText = games.length;
+    }
+
+    // 渲染卡片
+    function renderGames(list) {
+        grid.innerHTML = '';
+        list.forEach(game => {
+            const card = document.createElement('div');
+            card.className = 'game-card';
+            
+            // 标签颜色逻辑
+            let tagClass = 'tag-deck';
+            if(game.type === 'engine') tagClass = 'tag-engine';
+            if(game.type === 'safety') tagClass = 'tag-safety';
+            if(game.type === 'other') tagClass = 'tag-catering';
+
+            card.innerHTML = `
+                <div class="card-img-placeholder">${game.icon}</div>
+                <div class="card-body">
+                    <div class="tags">
+                        <span class="tag ${tagClass}">${game.type.toUpperCase()}</span>
+                    </div>
+                    <div class="card-title">${game.title}</div>
+                    <div class="card-desc">${game.desc}</div>
+                    <button class="btn-launch" onclick="launchGame('${game.file}', '${game.title}')">
+                        <span>▶</span> LAUNCH
+                    </button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    // 筛选功能
+    function filterGames(type) {
+        // 更新按钮样式
+        document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+
+        if(type === 'all') {
+            renderGames(games);
+        } else {
+            const filtered = games.filter(g => {
+                if(type === 'other') return g.type === 'other'; 
+                return g.type === type;
+            });
+            renderGames(filtered);
+        }
+    }
+
+    // 启动游戏
+    function launchGame(file, title) {
+        const frame = document.getElementById('game-frame-container');
+        const iframe = document.getElementById('game-frame');
+        const titleEl = document.getElementById('current-game-title');
+        
+        iframe.src = file;
+        titleEl.innerText = "RUNNING: " + title;
+        frame.style.display = 'block';
+    }
+
+    // 关闭游戏
+    function closeGame() {
+        const frame = document.getElementById('game-frame-container');
+        const iframe = document.getElementById('game-frame');
+        
+        iframe.src = ''; // 停止运行
+        frame.style.display = 'none';
+    }
+
+    init();
+</script>
+</body>
+</html>
